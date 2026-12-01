@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 public class PlayerMovement : MonoBehaviour
 {
     [Header("Movement")]
-    [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private float moveSpeed = 3f;
     [SerializeField] private float sprintSpeed = 8f;
     [SerializeField] private float jumpHeight = 1.5f;
     [SerializeField] private float gravity = -19.62f; //중력2배
@@ -15,16 +15,20 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float maxLookAngle = 85f;
 
     private CharacterController controller;
+    private Animator ani;
     private Vector2 moveInput;
     private Vector2 lookInput;
     private Vector3 velocity;
     private float xRotation = 0f;
 
     private bool isSprinting;
+    private bool isMoving;
+    [SerializeField] private float targetSpeed = 0; //움직임 애니메이션 관련 스피드
 
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
+        ani = GetComponent<Animator>();
     }
     void Start()
     {
@@ -37,11 +41,13 @@ public class PlayerMovement : MonoBehaviour
     {
         HandleMove();
         HandleLook();
+        HandleAnmation();
     }
 
     public void OnMove(InputValue value)
     {
         moveInput = value.Get<Vector2>();
+        isMoving = moveInput.sqrMagnitude > 0.01f;
     }
 
     public void OnLook(InputValue value)
@@ -87,11 +93,24 @@ public class PlayerMovement : MonoBehaviour
         Vector3 move = transform.right * moveInput.x + transform.forward * moveInput.y;
 
         float speed = isSprinting ? sprintSpeed : moveSpeed;
-
         controller.Move(move * speed * Time.deltaTime);
 
         //중력 적용
         velocity.y += gravity * Time.deltaTime;
         controller.Move(velocity * Time.deltaTime);
+    }
+
+    private void HandleAnmation()
+    {
+        if (!isMoving)
+        {
+            targetSpeed = 0;
+        }
+        else
+        {
+            targetSpeed = isSprinting ? 1f : 0.5f;
+        }
+
+        ani.SetFloat("Speed", targetSpeed, 0.1f, Time.deltaTime);
     }
 }
